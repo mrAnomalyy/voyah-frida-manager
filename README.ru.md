@@ -37,6 +37,9 @@ frida-manager/
 ├── examples/
 │   ├── example_hook.js         # Безопасный шаблон Frida с try/catch
 │   └── example_hook.target     # Файл конфигурации целевого пакета
+├── hooks/
+│   ├── unlock_booking.js       # Проверенный хук разблокировки бронирования зарядки и к выезду
+│   └── unlock_booking.target   # Целевой пакет (com.voyah.car)
 └── root-prerequisites/         # Пакет первичной настройки для чистых авто
     ├── README.md               # Документация на английском
     ├── README.ru.md            # Документация на русском
@@ -82,6 +85,13 @@ cd ..
 ./deploy_hook.sh path/to/my_hook.js com.voyah.car
 ```
 Супервизор подхватит его в течение 5 секунд.
+
+#### Готовые проверенные хуки
+
+* **`hooks/unlock_booking.js`** (`com.voyah.car`): Проверенный на реальном авто хук для VOYAH H53 (`2.1.4.80`), который возвращает штатное **планирование зарядки и подготовку к выезду** («Энергия» -> «Зарядка») с сохранением русского языка и выбора часового пояса, исправляет опечатки и надписи в интерфейсе, включает 3 защиты от штатных NPE-крашей `clearAnimation()` (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`) и аварийный выключатель `/data/local/tmp/voyah_safe_mode`:
+  ```bash
+  ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
+  ```
 
 ### 3. Проверка статуса и логов
 
