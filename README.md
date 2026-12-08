@@ -41,6 +41,9 @@ frida-manager/
 ├── examples/
 │   ├── example_hook.js         # Safe Frida JS template with try/catch boundaries
 │   └── example_hook.target     # Target process configuration
+├── hooks/
+│   ├── unlock_booking.js       # Production-verified Scheduled Charging & Trip Reservation unlock
+│   └── unlock_booking.target   # Target package (com.voyah.car)
 └── root-prerequisites/         # One-time setup package for clean/stock cars
     ├── README.md               # Explanation of root mechanism
     ├── README.ru.md            # Russian guide
@@ -87,6 +90,13 @@ To deploy any Frida script:
 ./deploy_hook.sh path/to/my_hook.js com.voyah.car
 ```
 The supervisor detects it within 5 seconds and begins auto-injection.
+
+#### Included Production Hooks
+
+* **`hooks/unlock_booking.js`** (`com.voyah.car`): Production-verified hook for VOYAH H53 (`2.1.4.80`) that restores OEM **Scheduled Charging & Trip Reservation** («Энергия» -> «Зарядка») while preserving Russian language and TimeZone settings, polishes Russian UI labels and typos, includes OEM `clearAnimation()` NPE crash guards (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`), and respects the `/data/local/tmp/voyah_safe_mode` killswitch:
+  ```bash
+  ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
+  ```
 
 ### 3. Monitoring Status & Logs
 
