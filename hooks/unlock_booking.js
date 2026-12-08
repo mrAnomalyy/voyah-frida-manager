@@ -6,7 +6,8 @@
 //   1. Scheduled Charging & Trip Reservation controls (ElectricFragmentN)
 //   2. Contextual CarTypeUtil.is53Y() bypass (preserves Russian language & TimeZone selector)
 //   3. Local account bypass for cloud-gated booking controls (no Chinese cloud login required)
-//   4. Russian UI polish & typo cleanup ("заряжа" -> "Зарядка", "На следующий день." -> "На следующий день",
+//   4. Background auto-rearm of scheduled booking charging when ECU starts immediate charge
+//   5. Russian UI polish & typo cleanup ("заряжа" -> "Зарядка", "На следующий день." -> "На следующий день",
 //      start time display formatting, short radio/label text)
 //
 // Safety & Crash Guards:
@@ -400,7 +401,192 @@ Java.perform(function () {
     }
 
     // =========================================================================
-    // 6. LIVE SCAN & REFRESH ACTIVE INSTANCES
+    // 6. AUTO-REARM BOOKING CHARGING (Background ECU Sync)
+    // =========================================================================
+    // After sleep/reboot when the AC charger is plugged in, the ECU/BMS can start
+    // immediate charging (ChargeState 83886151 == 0) despite an active Trip Booking
+    // plan until ElectricFragmentN re-sends EnergyInfo/UseCarBook/Set (83886150).
+    // This background handler monitors ChargeState and re-arms the active plan
+    // automatically without opening the UI, unless the user explicitly clicked
+    // "Start charging now" or the scheduled start window has arrived.
+    var manualChargeOverride = false;
+    var lastRearmTs = 0;
+    var rearmAttemptsForSession = 0;
+
+    var maybeRearmBookingCharge = function (triggerSource) {
+        try {
+            if (manualChargeOverride) {
+                return;
+            }
+            if (rearmAttemptsForSession >= 2) {
+                return;
+            }
+            var nowMs = Date.now();
+            if (nowMs - lastRearmTs <= 60000) {
+                return;
+            }
+
+            var MCP = Java.use("mega.car.MegaCarProperty").getInstance();
+
+            // Check ChargeState (83886151): 0 = actively charging
+            var chargeState = MCP.getIntProp(83886151);
+            if (chargeState !== 0) {
+                return;
+            }
+
+            // Read saved booking plans (83886150 = ID_USE_CAR_BOOK)
+            var bookProp = MCP.getPropertyRaw(83886150);
+            if (bookProp == null || bookProp.getValue() == null) {
+                return;
+            }
+            var bookList = JSON.parse(bookProp.getValue().toString());
+            if (!Array.isArray(bookList)) {
+                return;
+            }
+
+            var activeEntry = null;
+            for (var i = 0; i < bookList.length; i++) {
+                var item = bookList[i];
+                if (item && item.UseCarBookSet === 2 && item.BookChargeSetSts === 2) {
+                    activeEntry = item;
+                    break;
+                }
+            }
+            if (activeEntry == null || !activeEntry.UseCarBookTime || !Array.isArray(activeEntry.UseCarBookWeekday)) {
+                return;
+            }
+
+            // Read calculated ECU booking plan (1677721625 = USERBOOKFEEDSTS)
+            var feedProp = MCP.getPropertyRaw(1677721625);
+            if (feedProp == null || feedProp.getValue() == null) {
+                return;
+            }
+            var feed = JSON.parse(feedProp.getValue().toString());
+            var plan = feed && feed.UseCarBookPlan;
+            var start = plan && plan.ChrgBookStart_HourMin;
+            var weekdays = plan && plan.ChrgBookStart_Weekday;
+            if (!start || !Array.isArray(weekdays)) {
+                return;
+            }
+
+            var planDayIdx = weekdays.indexOf(1);
+            if (planDayIdx < 0) {
+                return;
+            }
+
+            var CalendarCls = Java.use("java.util.Calendar");
+            var cal = CalendarCls.getInstance();
+            // Calendar.DAY_OF_WEEK (7): Sun=1..Sat=7 -> Mon=0..Sun=6
+            var nowDayIdx = (cal.get(7) + 5) % 7;
+            // Calendar.HOUR_OF_DAY (11), Calendar.MINUTE (12)
+            var nowMin = cal.get(11) * 60 + cal.get(12);
+            var startMin = start.TimeInfoHour * 60 + start.TimeInfoMinute;
+
+            var isStartInFuture = (planDayIdx !== nowDayIdx) || (nowMin < startMin - 2);
+            if (!isStartInFuture) {
+                return;
+            }
+
+            var weekdaysBool = [];
+            for (var j = 0; j < activeEntry.UseCarBookWeekday.length; j++) {
+                weekdaysBool.push(activeEntry.UseCarBookWeekday[j] === 1);
+            }
+
+            var payloadObj = {
+                BookACOnOffSet: activeEntry.BookACSettSts === 2,
+                BookBattHeartOnOffSet: activeEntry.BookBattHeartSetSts === 2,
+                BookChargeOnOffSet: activeEntry.BookChargeSetSts === 2,
+                OffPeakChargeFinishTimeSet: activeEntry.OffPeakChargeFinishTime,
+                OffPeakChargeStartTimeSet: activeEntry.OffPeakChargeStartTime,
+                UseCarBookID: activeEntry.UseCarBookID,
+                UseCarBookMainSwtSet: activeEntry.UseCarBookSet === 2,
+                UseCarBookTimeSet: activeEntry.UseCarBookTime,
+                UseCarBookWeekdaySet: weekdaysBool
+            };
+            var payload = JSON.stringify(payloadObj);
+
+            var CarPropertyValue = Java.use("mega.car.hardware.CarPropertyValue");
+            var propVal = CarPropertyValue.$new.overload("int", "java.lang.Object").call(
+                CarPropertyValue,
+                83886150,
+                StringCls.$new(payload)
+            );
+            MCP.setRawProp(propVal);
+
+            lastRearmTs = nowMs;
+            rearmAttemptsForSession++;
+            console.log(
+                "[+] [AUTO-REARM] Re-sent EnergyInfo/UseCarBook/Set (ID=" +
+                activeEntry.UseCarBookID + ", trigger=" + triggerSource +
+                ", attempt=" + rearmAttemptsForSession +
+                ", planDay=" + planDayIdx + ", startMin=" + startMin +
+                ", nowDay=" + nowDayIdx + ", nowMin=" + nowMin + ")"
+            );
+        } catch (err) {
+            console.error("[-] [AUTO-REARM] Error in maybeRearmBookingCharge(" + triggerSource + "): " + err);
+        }
+    };
+
+    try {
+        var ChargeSettings = Java.use("com.voyah.platform.carproperty.api.ChargeSettings");
+
+        ChargeSettings.chargeEnable.overload("int").implementation = function (arg) {
+            try {
+                if (arg === 1) {
+                    manualChargeOverride = true;
+                    console.log("[*] [AUTO-REARM] Manual chargeEnable(1) detected; suppressing auto-rearm for session");
+                }
+            } catch (err) {}
+            return this.chargeEnable(arg);
+        };
+
+        ChargeSettings.chargeImmediately.overload("int").implementation = function (arg) {
+            try {
+                if (arg === 2) {
+                    manualChargeOverride = true;
+                    console.log("[*] [AUTO-REARM] Manual chargeImmediately(2) detected; suppressing auto-rearm for session");
+                }
+            } catch (err) {}
+            return this.chargeImmediately(arg);
+        };
+
+        ChargeSettings.onChangeEvent.overload("mega.car.hardware.CarPropertyValue").implementation = function (val) {
+            this.onChangeEvent(val);
+            try {
+                if (val != null && val.getPropertyId() === 83886151) {
+                    var rawVal = val.getValue();
+                    if (rawVal != null) {
+                        var state = parseInt(rawVal.toString(), 10);
+                        if (state === 0) {
+                            setTimeout(function () {
+                                Java.perform(function () {
+                                    maybeRearmBookingCharge("onChangeEvent");
+                                });
+                            }, 1500);
+                        } else {
+                            manualChargeOverride = false;
+                            rearmAttemptsForSession = 0;
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("[-] [AUTO-REARM] Error in ChargeSettings.onChangeEvent: " + err);
+            }
+        };
+
+        setTimeout(function () {
+            Java.perform(function () {
+                maybeRearmBookingCharge("startup");
+            });
+        }, 2000);
+
+        console.log("[+] [AUTO-REARM] Background booking charge sync hooks registered");
+    } catch (e) {
+        console.warn("[-] Failed to hook ChargeSettings for auto-rearm: " + e);
+    }
+
+    // =========================================================================
+    // 7. LIVE SCAN & REFRESH ACTIVE INSTANCES
     // =========================================================================
     try {
         Java.choose("com.voyah.car.ui.power.ElectricFragmentN", {
