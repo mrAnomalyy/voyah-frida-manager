@@ -93,7 +93,7 @@ The supervisor detects it within 5 seconds and begins auto-injection.
 
 #### Included Production Hooks
 
-* **`hooks/unlock_booking.js`** (`com.voyah.car`): Production-verified hook for VOYAH H53 (`2.1.4.80`) that restores OEM **Scheduled Charging & Trip Reservation** («Энергия» -> «Зарядка») while preserving Russian language and TimeZone settings, polishes Russian UI labels and typos, includes OEM `clearAnimation()` NPE crash guards (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`), and respects the `/data/local/tmp/voyah_safe_mode` killswitch:
+* **`hooks/unlock_booking.js`** (`com.voyah.car`): Production-verified hook for VOYAH H53 (`2.1.4.80`) that restores OEM **Scheduled Charging & Trip Reservation** («Энергия» -> «Зарядка») while preserving Russian language and TimeZone settings, polishes Russian UI labels and typos, includes OEM `clearAnimation()` NPE crash guards (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`), respects the `/data/local/tmp/voyah_safe_mode` killswitch, and **automatically re-arms active scheduled booking charging** in the background when AC charging starts before the planned window (no need to open «Машина» UI):
   ```bash
   ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
   ```
