@@ -1,74 +1,86 @@
-# Apple Music 7.0.3 — Разовый фикс входа для VOYAH H53
+# Вход в Apple Music 7.0.3 на VOYAH H53 (за 3 минуты)
 
-Исправляет авторизацию Apple ID, отображение окна 2FA-кода и завершение Commerce-входа (`auth.itunes.apple.com`) в **Apple Music 7.0.3 (`com.apple.android.music`)** на головном устройстве **VOYAH H53 (monza, AAOS 11)**.
-
-> **Важно: это разовый (one-shot) инструмент — НЕ добавляйте его в `hooks.d/`!**
-> * Скрипт нужно запустить **ровно один раз** при первичном входе в аккаунт.
-> * После успешного входа Apple Music сохраняет сессию и воспроизводит музыку **на 100% чистом стоке, без Frida**.
-> * **Нельзя** класть `apple_music_login_fix.js` в `/data/local/voyahmods/hooks.d/`: после входа в аккаунт DRM-модуль Apple Music (`FootHill`) начинает маппить в память неисполняемую (`r--p`) приманку `linker64` по более низкому адресу, из-за чего повторный `frida-inject-15` attach роняет приложение с `SIGSEGV (SEGV_ACCERR)`.
+Этот инструмент позволяет **один раз войти в аккаунт Apple Music 7.0.3** на ГУ VOYAH H53 (обходит чёрный экран 2FA и ошибку входа). После входа скрипт больше не нужен — Apple Music работает и играет **полностью на чистом стоке, без Frida и автозапуска**.
 
 ---
 
-## Почему вход в Apple Music не работает на стоковом VOYAH H53
+## Что нужно перед запуском
 
-На ГУ VOYAH H53 (Android 11, системный WebView `83.0.4103.120`, без Widevine DRM HAL) вход блокируют сразу три причины:
-
-1. **Устаревший системный WebView (Chrome 83) vs. JS-виджет 2FA от Apple:**
-   * Модуль 2FA (`appleid.cdn-apple.com/.../home-*.js`) использует ES2021 nullish assignment (`??=`, Chrome 85+) и `crypto.randomUUID()` (Chrome 92+).
-   * В WebView 83 это вызывает `Uncaught SyntaxError: Unexpected token '='`, и вместо окна ввода 2FA-кода открывается пустой чёрный экран.
-   * Строгий заголовок `Content-Security-Policy` (без `'unsafe-inline'`) блокирует inline-полифиллы в HTML.
-2. **Зависание перехода к 2FA (`canRoute2sv`):**
-   * После успешной проверки пароля (`GET /auth` возвращает `200 OK` с данными `twoSV`) виджет `app-cb.js` может зависнуть на «Проверка…», если флаг `O.a.canRoute2sv` не синхронизирован из `window.idms.app_config.bootData`.
-3. **Отсутствие Widevine DRM HAL (`commerceAuthenticationFailed`):**
-   * Сразу после принятия 6-значного 2FA-кода (`HTTP 204`) приложение обращается к `https://auth.itunes.apple.com` и пытается подписать запрос через `FPDIProvider.sign(..., Full)` → `MediaDrm(WIDEVINE_UUID)`.
-   * На VOYAH H53 установлен только `android.hardware.drm@1.3-service.clearkey` (Widevine отсутствует), поэтому `Full`-подпись падает, и приложение возвращает пользователя на форму ввода e-mail.
-
----
-
-## Что делает `apple_music_login_fix.js`
-
-1. **CSP-безопасные полифиллы для WebView 83 и патч `??=` (`AMSKit HTTPResponse.getBody()`):**
-   * Внедряет `crypto.randomUUID`, `String.prototype.replaceAll`, `Array.prototype.at`, `String.prototype.at` и `Object.hasOwn` напрямую в доверенные CSP-скрипты с `appleid.cdn-apple.com` (`common-header.js`, `home-*.js`).
-   * Переписывает оператор `??=` в `appleid.cdn-apple.com/*.js`.
-   * Удаляет заголовок `Content-Length` у JavaScript-ответов в `WebResourceResponse.$init`, чтобы Chromium не обрезал пропатченные бандлы.
-2. **Синхронизация перехода на 2FA (`app-cb.js`):**
-   * При наличии `bootData.twoSV` принудительно вызывает `loadAppConfig` и выставляет `O.a.canRoute2sv = true`.
-3. **Фоллбек `FPDI Full → Basic` (`e7.h.sign`):**
-   * Перенаправляет `FairPlayDeviceIdentityType.Full` (Widevine) на `FairPlayDeviceIdentityType.Basic` (встроенный программный FootHill без Widevine).
+1. **Ноутбук подключён к машине по USB и виден в `adb devices`** (macOS / Linux — стандартный Терминал; Windows — Git Bash).
+   * Устанавливать Python или Frida на ноутбук **не нужно** — всё уже в комплекте.
+   * Устанавливать `voyah-frida-manager` (`./install.sh`) тоже **не обязательно**.
+2. **На ГУ включён Wi-Fi** с рабочим интернетом.
+3. **На ГУ установлен Apple Music 7.0.3** (`com.apple.android.music`), вход в аккаунт ещё не выполнен.
+4. **На ГУ есть root-доступ.**
+   * Если на машине уже настроен root (например, через `voyah-frida-manager` / root-политику) — ничего дополнительно делать не нужно, скрипт сам временно включит `adb root` и вернёт его обратно при выходе.
+   * Если машина полностью стоковая и root ещё ни разу не ставился — сначала один раз выполните:
+     ```bash
+     cd root-prerequisites
+     ./setup_root.sh
+     cd ..
+     ```
 
 ---
 
-## Требования
+## Пошаговая инструкция
 
-* Наличие root-доступа на VOYAH H53 (см. `../../root-prerequisites/README.ru.md`).
-* Установленный `adb` на компьютере (Python и host-версия `frida` **не требуются** — раннер использует комплектный бинарник `bin/frida-inject-15` + `bin/libnoselinux.so` прямо на ГУ).
-* Рабочий интернет на ГУ (например, Wi-Fi).
-* Установленный **Apple Music 7.0.3** (`com.apple.android.music`), **до входа в аккаунт**.
+1. Подключите ноутбук к отладочному USB-порту машины и убедитесь, что она видна:
+   ```bash
+   adb devices
+   ```
+   В ответе должна появиться строка вида `aaeb4f94   device`.
+
+2. Запустите скрипт:
+   ```bash
+   cd tools/apple-music-login
+   ./run_apple_music_login_fix.sh
+   ```
+   *(Если подключено несколько устройств по ADB: `ADB_SERIAL=<serial> ./run_apple_music_login_fix.sh`.)*
+
+3. Скрипт сам очистит кэш Apple Music, откроет приложение на главном экране автомобиля и напишет:
+   ```text
+   [AM-LOGIN] Ready! Open Sign In inside Apple Music and complete login + 2FA.
+   ```
+
+4. **На экране автомобиля:**
+   * Откройте меню (три полоски вверху) → **Войдите в свой Аккаунт Apple**.
+   * Введите **Apple ID**, **пароль** и **6-значный 2FA-код** (окно кода теперь откроется нормально).
+   * Дождитесь загрузки «Главной» / «Медиатеки» и включите любой трек для проверки.
+
+5. **На ноутбуке нажмите `Ctrl+C`.**
+   * Скрипт сам удалит временные файлы, перезапустит Apple Music полностью на чистом стоке (без Frida) и вернёт `adb root` в исходное состояние.
+   * Готово! Можно отключать USB-кабель — аккаунт и воспроизведение сохранятся.
 
 ---
 
-## Инструкция по запуску
+## Важное предупреждение
 
-Подключите ноутбук к отладочному USB-порту автомобиля и выполните:
-
-```bash
-cd tools/apple-music-login
-./run_apple_music_login_fix.sh
-```
-
-*(Если подключено несколько ADB-устройств: `ADB_SERIAL=<serial> ./run_apple_music_login_fix.sh`.)*
-
-Дальше по шагам:
-1. Скрипт очистит кэш `WebView` / `OkHttpCache` приложения, запустит Apple Music на `Display 0` и подключит `apple_music_login_fix.js` в разовом режиме.
-2. На экране автомобиля откройте **Меню → Войдите в свой Аккаунт Apple**.
-3. Введите **Apple ID**, **пароль** и **6-значный 2FA-код**.
-4. Дождитесь загрузки «Главной» / «Медиатеки» и убедитесь, что треки воспроизводятся.
-5. Нажмите **`Ctrl+C`** в терминале — скрипт удалит временный `/data/local/tmp/apple_music_login_fix.js` и перезапустит Apple Music полностью на чистом стоке, без Frida.
+> **Не добавляйте `apple_music_login_fix.js` в `/data/local/voyahmods/hooks.d/`!**
+> После входа в аккаунт DRM-защита Apple Music (`FootHill`) начинает защищать процесс от повторного подключения Frida — постоянный хук будет просто ронять приложение. Этот скрипт нужен **только один раз** на момент входа.
 
 ---
 
-## Частые вопросы и диагностика
+## Если что-то пошло не так
 
-* **Предупреждение о FootHill / уже выполненном входе:** раннер автоматически проверяет `/proc/<PID>/maps` на наличие приманки `linker64` и безопасно завершается до инъекции. Если нужен повторный вход с нуля, сначала выполните `adb shell pm clear com.apple.android.music`.
-* **Другая версия Apple Music:** имя класса `e7.h` соответствует R8-обфускации в **Apple Music 7.0.3**. Если на другой версии в логе появится `[AM-LOGIN] Failed to hook FPDIProvider.sign (e7.h)`, найдите класс, реализующий `com.apple.mediaservices.amskit.fairplay.IFairPlayDeviceIdentityProvider`, и замените `e7.h` в скрипте.
-* **Safe Mode Killswitch:** скрипт проверяет `/data/local/tmp/voyah_safe_mode` и немедленно завершает работу, если файл существует.
+* **«Apple Music appears to already be signed in»** — вы уже вошли в аккаунт, либо осталась старая сессия. Если нужно войти заново с нуля, очистите данные приложения и запустите скрипт снова:
+  ```bash
+  adb shell pm clear com.apple.android.music
+  ```
+* **«Persistent root is not installed»** — выполните один раз `cd root-prerequisites && ./setup_root.sh`, затем запустите `./run_apple_music_login_fix.sh` повторно.
+* **Бесконечный спиннер при нажатии «Войти»** — проверьте, что на ГУ включён Wi-Fi с интернетом (на штатной китайской eSIM в РФ серверы Apple не открываются).
+
+---
+
+<details>
+<summary><b>Технические подробности (как это работает под капотом)</b></summary>
+
+На стоковом VOYAH H53 (Android 11, системный WebView `83.0.4103.120`, без Widevine DRM HAL) вход в Apple Music 7.0.3 блокируют три независимые проблемы:
+
+1. **Устаревший WebView 83 vs. JS-виджет 2FA:** модуль `appleid.cdn-apple.com/.../home-*.js` использует `??=` (Chrome 85+) и `crypto.randomUUID()` (Chrome 92+), вызывая `Uncaught SyntaxError` и чёрный экран вместо 2FA. Строгий `Content-Security-Policy` блокирует inline `<script>` в HTML.
+   * **Фикс:** через `AMSKit HTTPResponse.getBody()` полифиллы (`crypto.randomUUID`, `replaceAll`, `Array/String.at`, `Object.hasOwn`) внедряются напрямую в доверенные CSP-скрипты (`common-header.js`, `home-*.js`), `??=` переписывается, а в `WebResourceResponse.$init` удаляется заголовок `Content-Length` для JS-ответов.
+2. **Зависание перехода на 2FA (`canRoute2sv`):** в `app-cb.js` после `GET /auth` принудительно синхронизируются `loadAppConfig` и `O.a.canRoute2sv = true`, если `window.idms.app_config.bootData.twoSV` уже загружен.
+3. **Отсутствие Widevine DRM HAL (`commerceAuthenticationFailed`):** после 2FA (`HTTP 204`) запрос к `https://auth.itunes.apple.com` пытается подписаться через `FPDIProvider.sign(..., Full)` (`MediaDrm(WIDEVINE_UUID)`), но на VOYAH H53 есть только `clearkey`.
+   * **Фикс:** `e7.h.sign` перенаправляет `FairPlayDeviceIdentityType.Full` на `Basic` (встроенный программный FootHill без Widevine).
+   * *Примечание по версиям:* имя класса `e7.h` соответствует R8-обфускации в **Apple Music 7.0.3**. Для другой версии нужно найти класс, реализующий `com.apple.mediaservices.amskit.fairplay.IFairPlayDeviceIdentityProvider`.
+
+</details>
