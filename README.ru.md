@@ -44,6 +44,12 @@ frida-manager/
 ├── hooks/
 │   ├── unlock_booking.js       # Проверенный хук разблокировки бронирования зарядки и к выезду
 │   └── unlock_booking.target   # Целевой пакет (com.voyah.car)
+├── tools/
+│   └── apple-music-login/      # Разовый фикс входа в Apple Music 7.0.3 (WebView 83 + 2FA + FPDI)
+│       ├── apple_music_login_fix.js
+│       ├── run_apple_music_login_fix.sh
+│       ├── README.md
+│       └── README.ru.md
 └── root-prerequisites/         # Пакет первичной настройки для чистых авто
     ├── README.md               # Документация на английском
     ├── README.ru.md            # Документация на русском
@@ -95,6 +101,13 @@ cd ..
 * **`hooks/unlock_booking.js`** (`com.voyah.car`): Проверенный на реальном авто хук для VOYAH H53 (`2.1.4.80`), который возвращает штатное **планирование зарядки и подготовку к выезду** («Энергия» -> «Зарядка») с сохранением русского языка и выбора часового пояса, исправляет опечатки и надписи в интерфейсе, включает 3 защиты от штатных NPE-крашей `clearAnimation()` (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`), аварийный выключатель `/data/local/tmp/voyah_safe_mode` и **фоновый авто-перезапуск брони зарядки (auto-rearm)** при начале зарядки до расчётного окна (чтобы не требовалось вручную открывать приложение «Машина»):
   ```bash
   ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
+  ```
+
+#### Разовые (One-Shot) утилиты (НЕ добавлять в `hooks.d/`)
+
+* **`tools/apple-music-login/`** (`com.apple.android.music`): Разовый tethered-инструмент для первичного входа в **Apple Music 7.0.3** на VOYAH H53 (чинит чёрный экран 2FA на WebView 83 через CSP-безопасные полифиллы и патч `??=`, устраняет зависание `canRoute2sv` и обходит отсутствие Widevine DRM через `FPDI Full → Basic`). Запускается один раз на момент входа; далее Apple Music работает и играет на чистом стоке без Frida. Подробная инструкция: [`tools/apple-music-login/README.ru.md`](tools/apple-music-login/README.ru.md):
+  ```bash
+  cd tools/apple-music-login && ./run_apple_music_login_fix.sh
   ```
 
 ### 3. Проверка статуса и логов

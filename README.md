@@ -44,6 +44,12 @@ frida-manager/
 ├── hooks/
 │   ├── unlock_booking.js       # Production-verified Scheduled Charging & Trip Reservation unlock
 │   └── unlock_booking.target   # Target package (com.voyah.car)
+├── tools/
+│   └── apple-music-login/      # One-shot Apple Music 7.0.3 login fix (WebView 83 + 2FA + FPDI fallback)
+│       ├── apple_music_login_fix.js
+│       ├── run_apple_music_login_fix.sh
+│       ├── README.md
+│       └── README.ru.md
 └── root-prerequisites/         # One-time setup package for clean/stock cars
     ├── README.md               # Explanation of root mechanism
     ├── README.ru.md            # Russian guide
@@ -96,6 +102,13 @@ The supervisor detects it within 5 seconds and begins auto-injection.
 * **`hooks/unlock_booking.js`** (`com.voyah.car`): Production-verified hook for VOYAH H53 (`2.1.4.80`) that restores OEM **Scheduled Charging & Trip Reservation** («Энергия» -> «Зарядка») while preserving Russian language and TimeZone settings, polishes Russian UI labels and typos, includes OEM `clearAnimation()` NPE crash guards (`LightingFragmentN`, `DrivingModeFragmentN`, `ElectricFragmentN`), respects the `/data/local/tmp/voyah_safe_mode` killswitch, and **automatically re-arms active scheduled booking charging** in the background when AC charging starts before the planned window (no need to open «Машина» UI):
   ```bash
   ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
+  ```
+
+#### Included One-Shot Tools (Do NOT Deploy to `hooks.d/`)
+
+* **`tools/apple-music-login/`** (`com.apple.android.music`): One-shot tethered login helper for **Apple Music 7.0.3** on VOYAH H53 (fixes WebView 83 `??=` / `crypto.randomUUID()` blank 2FA screen, 2FA `canRoute2sv` transition stall, and missing Widevine DRM `FPDI Full → Basic` fallback during Commerce auth). Run once during initial sign-in; after login, Apple Music plays on 100% stock code without Frida. See [`tools/apple-music-login/README.md`](tools/apple-music-login/README.md):
+  ```bash
+  cd tools/apple-music-login && ./run_apple_music_login_fix.sh
   ```
 
 ### 3. Monitoring Status & Logs
