@@ -48,6 +48,8 @@ frida-manager/
 │   └── apple-music-login/      # Разовый фикс входа в Apple Music 7.0.3 (WebView 83 + 2FA + FPDI)
 │       ├── apple_music_login_fix.js
 │       ├── run_apple_music_login_fix.sh
+│       ├── run_apple_music_login_fix.bat
+│       ├── run_apple_music_login_fix.ps1
 │       ├── README.md
 │       └── README.ru.md
 └── root-prerequisites/         # Пакет первичной настройки для чистых авто
@@ -107,7 +109,11 @@ cd ..
 
 * **`tools/apple-music-login/`** (`com.apple.android.music`): Разовый tethered-инструмент для первичного входа в **Apple Music 7.0.3** на VOYAH H53 (чинит чёрный экран 2FA на WebView 83 через CSP-безопасные полифиллы и патч `??=`, устраняет зависание `canRoute2sv` и обходит отсутствие Widevine DRM через `FPDI Full → Basic`). Запускается один раз на момент входа; далее Apple Music работает и играет на чистом стоке без Frida. Подробная инструкция: [`tools/apple-music-login/README.ru.md`](tools/apple-music-login/README.ru.md):
   ```bash
+  # macOS / Linux:
   cd tools/apple-music-login && ./run_apple_music_login_fix.sh
+
+  # Windows (или двойной клик по файлу в проводнике):
+  cd tools\apple-music-login && run_apple_music_login_fix.bat
   ```
 
 ### 3. Проверка статуса и логов

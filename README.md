@@ -48,6 +48,8 @@ frida-manager/
 │   └── apple-music-login/      # One-shot Apple Music 7.0.3 login fix (WebView 83 + 2FA + FPDI fallback)
 │       ├── apple_music_login_fix.js
 │       ├── run_apple_music_login_fix.sh
+│       ├── run_apple_music_login_fix.bat
+│       ├── run_apple_music_login_fix.ps1
 │       ├── README.md
 │       └── README.ru.md
 └── root-prerequisites/         # One-time setup package for clean/stock cars
@@ -108,7 +110,11 @@ The supervisor detects it within 5 seconds and begins auto-injection.
 
 * **`tools/apple-music-login/`** (`com.apple.android.music`): One-shot tethered login helper for **Apple Music 7.0.3** on VOYAH H53 (fixes WebView 83 `??=` / `crypto.randomUUID()` blank 2FA screen, 2FA `canRoute2sv` transition stall, and missing Widevine DRM `FPDI Full → Basic` fallback during Commerce auth). Run once during initial sign-in; after login, Apple Music plays on 100% stock code without Frida. See [`tools/apple-music-login/README.md`](tools/apple-music-login/README.md):
   ```bash
+  # macOS / Linux:
   cd tools/apple-music-login && ./run_apple_music_login_fix.sh
+
+  # Windows (or double-click in Explorer):
+  cd tools\apple-music-login && run_apple_music_login_fix.bat
   ```
 
 ### 3. Monitoring Status & Logs

@@ -6,8 +6,8 @@
 
 ## Что нужно перед запуском
 
-1. **Ноутбук подключён к машине по USB и виден в `adb devices`** (macOS / Linux — стандартный Терминал; Windows — Git Bash).
-   * Устанавливать Python или Frida на ноутбук **не нужно** — всё уже в комплекте.
+1. **Ноутбук подключён к машине по USB и виден в `adb devices`** (Windows — обычный двойной клик по `.bat` или PowerShell; macOS / Linux — стандартный Терминал).
+   * Устанавливать Git Bash, Python или Frida на компьютер **не нужно** — всё уже в комплекте.
    * Устанавливать `voyah-frida-manager` (`./install.sh`) тоже **не обязательно**.
 2. **На ГУ включён Wi-Fi** с рабочим интернетом.
 3. **На ГУ установлен Apple Music 7.0.3** (`com.apple.android.music`), вход в аккаунт ещё не выполнен.
@@ -31,6 +31,16 @@
    В ответе должна появиться строка вида `aaeb4f94   device`.
 
 2. Запустите скрипт:
+
+   **Windows:**
+   * Просто откройте папку `tools\apple-music-login\` и дважды кликните по **`run_apple_music_login_fix.bat`** (или запустите его из `cmd` / PowerShell):
+     ```bat
+     cd tools\apple-music-login
+     run_apple_music_login_fix.bat
+     ```
+     *(Если подключено несколько устройств по ADB: `set ADB_SERIAL=<serial> && run_apple_music_login_fix.bat`.)*
+
+   **macOS / Linux:**
    ```bash
    cd tools/apple-music-login
    ./run_apple_music_login_fix.sh

@@ -6,8 +6,8 @@ Lets you sign in to **Apple Music 7.0.3** on the VOYAH H53 head unit (fixes the 
 
 ## Prerequisites
 
-1. **Car connected over USB and visible in `adb devices`** (macOS / Linux Terminal, or Git Bash on Windows).
-   * No Python or host Frida installation required — everything is bundled.
+1. **Car connected over USB and visible in `adb devices`** (Windows — double-click `.bat` or PowerShell; macOS / Linux — Terminal).
+   * No Git Bash, Python, or host Frida installation required — everything is bundled.
    * Installing `voyah-frida-manager` (`./install.sh`) is **not** required.
 2. **Working Wi-Fi internet** on the head unit.
 3. **Apple Music 7.0.3** (`com.apple.android.music`) installed and not yet signed in.
@@ -31,6 +31,16 @@ Lets you sign in to **Apple Music 7.0.3** on the VOYAH H53 head unit (fixes the 
    You should see a line like `aaeb4f94   device`.
 
 2. Run the helper script:
+
+   **Windows:**
+   * Open `tools\apple-music-login\` and double-click **`run_apple_music_login_fix.bat`** (or run from `cmd` / PowerShell):
+     ```bat
+     cd tools\apple-music-login
+     run_apple_music_login_fix.bat
+     ```
+     *(If multiple ADB devices are attached: `set ADB_SERIAL=<serial> && run_apple_music_login_fix.bat`.)*
+
+   **macOS / Linux:**
    ```bash
    cd tools/apple-music-login
    ./run_apple_music_login_fix.sh
