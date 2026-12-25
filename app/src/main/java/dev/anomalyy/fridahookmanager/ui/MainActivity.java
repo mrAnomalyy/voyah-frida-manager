@@ -581,7 +581,7 @@ public final class MainActivity extends Activity {
 
         Switch sw = new Switch(this);
         sw.setShowText(false);
-        sw.setSwitchMinWidth(UiHelper.dp(this, 72));
+        sw.setSwitchMinWidth(VoyahOemTokens.dp2px(this, 72));
         sw.setTrackResource(dev.anomalyy.voyahlibui.R.drawable.voyah_oem_switch_track);
         sw.setThumbResource(dev.anomalyy.voyahlibui.R.drawable.voyah_oem_switch_thumb);
         sw.setTrackTintList(null);
