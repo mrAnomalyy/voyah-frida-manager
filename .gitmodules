@@ -1,0 +1,3 @@
+[submodule "third_party/voyah-ui-lib"]
+	path = third_party/voyah-ui-lib
+	url = https://github.com/mrAnomalyy/voyah-ui-lib.git

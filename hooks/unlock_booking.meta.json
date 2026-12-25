@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "unlock_booking",
+  "name": "Бронирование зарядки",
+  "description": "Разблокировка планирования зарядки и подготовки к выезду для VOYAH H53.",
+  "version": "1.2.0",
+  "target": "com.voyah.car",
+  "type": "persistent",
+  "minCoreVersion": "1.0.0",
+  "minApkVersion": "1.0.0",
+  "compatibleFirmware": "2.1.4.80",
+  "rebootRequired": false,
+  "logging": {
+    "supported": true,
+    "defaultLevel": "info"
+  },
+  "params": [
+    {
+      "key": "autoRearm",
+      "type": "boolean",
+      "label": "Авто-перезапуск брони зарядки",
+      "description": "Автоматически восстанавливать расписание, если зарядка началась раньше окна.",
+      "default": true,
+      "restartRequired": true
+    }
+  ]
+}

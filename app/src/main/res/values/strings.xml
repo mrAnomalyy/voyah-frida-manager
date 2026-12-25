@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VOYAH Frida Manager</string>
+    <string name="app_subtitle">Управление хуками</string>
+
+    <string name="tab_hooks">Хуки</string>
+    <string name="tab_tools">Инструменты</string>
+    <string name="tab_logs">Логи и статус</string>
+    <string name="tab_ota">Обновления</string>
+
+    <string name="status_connected">Демон подключён</string>
+    <string name="status_disconnected">Демон недоступен</string>
+    <string name="status_loading">Загрузка…</string>
+
+    <string name="action_refresh">Обновить</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_save">Сохранить</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_reload">Перезагрузить</string>
+    <string name="action_reset_trip">Сбросить</string>
+    <string name="action_settings">Настройки</string>
+    <string name="action_logs">Логи</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="action_install">Установить</string>
+    <string name="action_update">Обновить</string>
+
+    <string name="am_title">Apple Music 7.0.3 — фикс входа</string>
+    <string name="am_start">Запустить фикс входа</string>
+    <string name="am_stop">Остановить и вернуть сток</string>
+    <string name="am_check">Обновить статус</string>
+</resources>

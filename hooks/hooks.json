@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "hooks": [
+    {
+      "id": "unlock_booking",
+      "script": "hooks/unlock_booking.js",
+      "target": "hooks/unlock_booking.target",
+      "meta": "hooks/unlock_booking.meta.json"
+    }
+  ]
+}

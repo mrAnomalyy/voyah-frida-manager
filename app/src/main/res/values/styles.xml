@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VoyahFridaManager" parent="@style/Theme.Voyah.Oled">
+        <item name="android:windowBackground">@color/fm_bg_root</item>
+        <item name="android:statusBarColor">@color/fm_bg_sidebar</item>
+        <item name="android:navigationBarColor">@color/fm_bg_sidebar</item>
+        <item name="android:colorAccent">@color/voyah_oem_tile_active</item>
+        <item name="android:fontFamily">sans-serif</item>
+    </style>
+</resources>
