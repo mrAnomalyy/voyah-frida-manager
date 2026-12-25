@@ -9,9 +9,10 @@ OTA_DIST_DIR="${REPO_ROOT}/ota/dist"
 VDS_HOST="${VDS_HOST:-anomalyko.fvds.ru}"
 VDS_USER="${VDS_USER:-anomalyy}"
 VDS_PORT="${VDS_PORT:-22}"
-REMOTE_DIR="${REMOTE_DIR:-~/frida-manager}"
+REMOTE_DIR="${REMOTE_DIR:-/home/${VDS_USER}/frida-manager}"
 HTTP_PORT="${FRIDA_MANAGER_HTTP_PORT:-8089}"
-PUBLIC_URL="${PUBLIC_URL:-https://mr.anomalyy.hlab.kz/frida-manager/}"
+HTTPS_PORT="${FRIDA_MANAGER_HTTPS_PORT:-3443}"
+PUBLIC_URL="${PUBLIC_URL:-https://mr.anomalyy.hlab.kz:3443/frida-manager/}"
 
 SSH_OPTS=(-p "${VDS_PORT}" -o ConnectTimeout=10)
 SCP_OPTS=(-P "${VDS_PORT}" -o ConnectTimeout=10)
@@ -33,17 +34,7 @@ fi
 bun run build
 
 echo "[2/5] Preparing remote directory ${REMOTE_DIR} on ${VDS_HOST}..."
-REMOTE_RESOLVED="$(ssh "${SSH_OPTS[@]}" "${REMOTE}" bash -s -- "${REMOTE_DIR}" <<'EOF'
-set -euo pipefail
-dir="$1"
-case "$dir" in
-  "~/"*) dir="$HOME/${dir#~/}" ;;
-  "~") dir="$HOME" ;;
-esac
-mkdir -p "${dir}/dist" "${dir}/apk" "${dir}/core" "${dir}/hooks" "${dir}/ota"
-printf '%s' "$dir"
-EOF
-)"
+REMOTE_RESOLVED="$(ssh "${SSH_OPTS[@]}" "${REMOTE}" "bash -c 'dir=\"\$1\"; case \"\$dir\" in \"~/\"*) dir=\"\$HOME/\${dir#~/}\" ;; \"~\") dir=\"\$HOME\" ;; esac; mkdir -p \"\${dir}/dist\" \"\${dir}/apk\" \"\${dir}/core\" \"\${dir}/hooks\" \"\${dir}/ota\"; printf \"%s\" \"\$dir\"' -- '${REMOTE_DIR}'")"
 
 echo "[3/5] Uploading dist, apk, core, hooks (manifest.json uploaded last for atomicity)..."
 COPYFILE_DISABLE=1 tar -C "${WEB_DIR}/dist" \
@@ -87,18 +78,20 @@ scp "${SCP_OPTS[@]}" "${OTA_DIST_DIR}/manifest.json" "${REMOTE}:${REMOTE_RESOLVE
 ssh "${SSH_OPTS[@]}" "${REMOTE}" "mv -f '${REMOTE_RESOLVED}/ota/manifest.json.tmp' '${REMOTE_RESOLVED}/ota/manifest.json'"
 
 echo "[5/5] Starting nginx container and checking healthz..."
-ssh "${SSH_OPTS[@]}" "${REMOTE}" bash -s -- "${REMOTE_RESOLVED}" "${HTTP_PORT}" "${PUBLIC_URL}" <<'EOF'
+ssh "${SSH_OPTS[@]}" "${REMOTE}" bash -s -- "${REMOTE_RESOLVED}" "${HTTP_PORT}" "${HTTPS_PORT}" "${PUBLIC_URL}" <<'EOF'
 set -euo pipefail
 REMOTE_DIR="$1"
 HTTP_PORT="$2"
-PUBLIC_URL="$3"
+HTTPS_PORT="$3"
+PUBLIC_URL="$4"
 
 cd "${REMOTE_DIR}"
-FRIDA_MANAGER_HTTP_PORT="${HTTP_PORT}" docker compose up -d --remove-orphans
+FRIDA_MANAGER_HTTP_PORT="${HTTP_PORT}" FRIDA_MANAGER_HTTPS_PORT="${HTTPS_PORT}" docker compose up -d --remove-orphans
 
 ok=0
 for _ in $(seq 1 15); do
-  if curl -sf "http://127.0.0.1:${HTTP_PORT}/healthz" >/dev/null; then
+  if curl -sf "http://127.0.0.1:${HTTP_PORT}/healthz" >/dev/null && \
+     curl -skf "https://127.0.0.1:${HTTPS_PORT}/frida-manager/healthz" >/dev/null; then
     ok=1
     break
   fi

@@ -19,7 +19,7 @@ import java.util.Map;
  */
 public final class OtaManager {
 
-    public static final String TRUSTED_ORIGIN = "https://mr.anomalyy.hlab.kz/frida-manager/";
+    public static final String TRUSTED_ORIGIN = "https://mr.anomalyy.hlab.kz:3443/frida-manager/";
     private static final String MANIFEST_REL = "ota/manifest.json";
     private static final String MANIFEST_SIG_REL = "ota/manifest.json.sig";
     private static final String OTA_DIR = HookStore.BASE_DIR + "/ota";

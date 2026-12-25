@@ -20,7 +20,7 @@ This document is the **single source of truth** shared by `daemon/` (`fridamgrd`
 | Own killswitches | `/data/local/tmp/voyahmods.disable`, `/data/local/voyahmods/disable`, `/data/local/tmp/fridamgrd.disable` | Never create `/data/local/tmp/voyah_safe_mode` (read-only check only!) |
 | Core versions file | `/data/local/voyahmods/core.version` | Single-line semver string (e.g. `1.0.0`) |
 | OTA staging dir | `/data/local/voyahmods/ota/` | `0700 root:root`, cleaned after apply |
-| Trusted OTA origin | `https://mr.anomalyy.hlab.kz/frida-manager/` | Hardcoded in `fridamgrd` and `app/` — never accept arbitrary URLs over IPC |
+| Trusted OTA origin | `https://mr.anomalyy.hlab.kz:3443/frida-manager/` | Hardcoded in `fridamgrd` and `app/` — never accept arbitrary URLs over IPC |
 
 ---
 
@@ -90,7 +90,7 @@ Every response has `{"ok": true, ...}` or `{"ok": false, "error": "<code>", "mes
 14. `{"cmd":"AM_STATUS"}`
     → `{"ok":true,"active":true,"pid":9999,"remainingSec":845,"amVersion":"7.0.3","capDacOverride":false}`
 15. `{"cmd":"OTA_CHECK"}`
-    → fetches `https://mr.anomalyy.hlab.kz/frida-manager/ota/manifest.json` + verifies optional Ed25519 signature (`manifest.json.sig`), returns available updates per layer (`apk`, `core`, `hooks`).
+    → fetches `https://mr.anomalyy.hlab.kz:3443/frida-manager/ota/manifest.json` + verifies optional Ed25519 signature (`manifest.json.sig`), returns available updates per layer (`apk`, `core`, `hooks`).
 16. `{"cmd":"OTA_INSTALL_HOOK","id":"unlock_booking"}`
     → fetches hook `.js` + `.meta.json` from trusted origin using verified manifest, verifies SHA-256, writes atomically to `hooks.d/`, regenerates `run.d/<id>.js`, touches `<id>.reload`.
 17. `{"cmd":"OTA_UPDATE_CORE"}`
@@ -178,7 +178,7 @@ Written via `console.log()` (stdout of root `frida-inject-15`), redirected to `/
 
 ## 4. OTA Manifest (`ota/manifest.json`)
 
-Served at `https://mr.anomalyy.hlab.kz/frida-manager/ota/manifest.json` (`Cache-Control: no-cache, must-revalidate`).
+Served at `https://mr.anomalyy.hlab.kz:3443/frida-manager/ota/manifest.json` (`Cache-Control: no-cache, must-revalidate`).
 Optional signature served at `ota/manifest.json.sig` (raw base64 Ed25519 signature over exact bytes of `manifest.json`).
 
 ```json
@@ -223,4 +223,4 @@ Optional signature served at `ota/manifest.json.sig` (raw base64 Ed25519 signatu
   ]
 }
 ```
-Notice `url` values are **relative** to `https://mr.anomalyy.hlab.kz/frida-manager/` so they work cleanly under subpath deployment.
+Notice `url` values are **relative** to `https://mr.anomalyy.hlab.kz:3443/frida-manager/` so they work cleanly under subpath deployment.
