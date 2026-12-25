@@ -1,0 +1,38 @@
+# Build outputs
+build/
+*.apk
+*.aar
+*.jar
+*.dex
+*.class
+*.tmp
+*.bak
+
+# Dependencies & web build
+node_modules/
+web/dist/
+web/public/apk/
+web/public/core/
+web/public/hooks/
+web/public/ota/
+web/public/daemon/
+app/src/main/assets/
+
+# Secrets & signing keys (NEVER commit)
+*.keystore
+*.jks
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+
+# Generated OTA staging
+ota/dist/
+ota/*.sig
+
+# OS & editor files
+.DS_Store
+*.swp
+.idea/
+.vscode/

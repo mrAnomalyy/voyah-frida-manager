@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -e
 
-ADB_SERIAL="${ADB_SERIAL:-aaeb4f94}"
+ADB_SERIAL="${ADB_SERIAL:-$(adb devices 2>/dev/null | grep -v 'List' | grep 'device' | head -n 1 | awk '{print $1}')}"
 SCRIPT_PATH="$1"
 TARGET_PKG="${2:-com.voyah.car}"
 

@@ -17,10 +17,29 @@
 
 'use strict';
 
+// Optional runtime config & structured logger injected by fridamgrd preamble
+var __voyahCfg = (typeof globalThis !== "undefined" && globalThis.__VOYAH_CONFIG__) ? globalThis.__VOYAH_CONFIG__ : {};
+var __voyahParams = __voyahCfg.params || {};
+var AUTO_REARM_ENABLED = (__voyahParams.autoRearm !== false);
+
+var voyahLog = function (level, tag, msg) {
+    if (typeof globalThis !== "undefined" && typeof globalThis.__VOYAH_LOG === "function") {
+        globalThis.__VOYAH_LOG(level, tag, msg);
+        return;
+    }
+    if (level === "error") {
+        console.error(msg);
+    } else if (level === "warn") {
+        console.warn(msg);
+    } else {
+        console.log(msg);
+    }
+};
+
 Java.perform(function () {
-    console.log("[*] ================================================================");
-    console.log("[*] VOYAH H53: Initializing Unlock Booking & Stability Hook...");
-    console.log("[*] ================================================================");
+    voyahLog("info", "unlock_booking", "[*] ================================================================");
+    voyahLog("info", "unlock_booking", "[*] VOYAH H53: Initializing Unlock Booking & Stability Hook...");
+    voyahLog("info", "unlock_booking", "[*] ================================================================");
 
     // =========================================================================
     // FAIL-SAFE KILLSWITCH (Zero Bootloop & Safe-Mode Protection)
@@ -515,7 +534,7 @@ Java.perform(function () {
 
             lastRearmTs = nowMs;
             rearmAttemptsForSession++;
-            console.log(
+            voyahLog("info", "auto-rearm",
                 "[+] [AUTO-REARM] Re-sent EnergyInfo/UseCarBook/Set (ID=" +
                 activeEntry.UseCarBookID + ", trigger=" + triggerSource +
                 ", attempt=" + rearmAttemptsForSession +
@@ -523,10 +542,11 @@ Java.perform(function () {
                 ", nowDay=" + nowDayIdx + ", nowMin=" + nowMin + ")"
             );
         } catch (err) {
-            console.error("[-] [AUTO-REARM] Error in maybeRearmBookingCharge(" + triggerSource + "): " + err);
+            voyahLog("error", "auto-rearm", "[-] [AUTO-REARM] Error in maybeRearmBookingCharge(" + triggerSource + "): " + err);
         }
     };
 
+    if (AUTO_REARM_ENABLED) {
     try {
         var ChargeSettings = Java.use("com.voyah.platform.carproperty.api.ChargeSettings");
 
@@ -580,9 +600,12 @@ Java.perform(function () {
             });
         }, 2000);
 
-        console.log("[+] [AUTO-REARM] Background booking charge sync hooks registered");
+        voyahLog("info", "auto-rearm", "[+] [AUTO-REARM] Background booking charge sync hooks registered");
     } catch (e) {
-        console.warn("[-] Failed to hook ChargeSettings for auto-rearm: " + e);
+        voyahLog("error", "auto-rearm", "[-] Failed to hook ChargeSettings for auto-rearm: " + e);
+    }
+    } else {
+        voyahLog("info", "auto-rearm", "[*] [AUTO-REARM] Disabled via config (params.autoRearm=false)");
     }
 
     // =========================================================================

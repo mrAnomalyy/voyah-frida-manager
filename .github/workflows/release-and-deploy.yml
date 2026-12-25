@@ -1,0 +1,151 @@
+name: Release and Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-and-deploy
+  cancel-in-progress: false
+
+jobs:
+  build-release-deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_BASE: ""
+      RELEASE_TAG: ""
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Read version metadata
+        id: ver
+        run: |
+          VER="$(tr -d '[:space:]' < VERSION)"
+          TAG="v${VER}-build.${GITHUB_RUN_NUMBER}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.0"
+
+      - name: Decode signing secrets (temporary)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          OTA_KEY_B64: ${{ secrets.OTA_SIGNING_PRIVATE_KEY_B64 }}
+        run: |
+          if [[ -n "${KEYSTORE_B64}" ]]; then
+            echo "${KEYSTORE_B64}" | base64 -d > "${RUNNER_TEMP}/release.keystore"
+            echo "KEYSTORE_FILE=${RUNNER_TEMP}/release.keystore" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "${OTA_KEY_B64}" ]]; then
+            echo "${OTA_KEY_B64}" | base64 -d > "${RUNNER_TEMP}/ota_ed25519.pem"
+            chmod 600 "${RUNNER_TEMP}/ota_ed25519.pem"
+            echo "OTA_SIGNING_PRIVATE_KEY_FILE=${RUNNER_TEMP}/ota_ed25519.pem" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build voyah-ui-lib
+        run: |
+          if [[ -f third_party/voyah-ui-lib/gradlew ]]; then
+            chmod +x third_party/voyah-ui-lib/gradlew
+            (cd third_party/voyah-ui-lib && ./gradlew assembleRelease)
+          elif [[ -f scripts/build_ui_lib.sh ]]; then
+            bash scripts/build_ui_lib.sh
+          else
+            echo "voyah-ui-lib build script not found — skipping"
+          fi
+
+      - name: Build fridamgrd.jar
+        run: |
+          if [[ -f scripts/build_daemon.sh ]]; then
+            bash scripts/build_daemon.sh
+          else
+            echo "scripts/build_daemon.sh not found — skipping"
+          fi
+
+      - name: Build FridaHookManager.apk
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          VERSION_NAME: ${{ steps.ver.outputs.version }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -f scripts/build_apk.sh ]]; then
+            bash scripts/build_apk.sh
+          elif [[ -f app/gradlew ]]; then
+            chmod +x app/gradlew
+            (cd app && ./gradlew assembleRelease)
+          else
+            echo "APK build script not found — skipping"
+          fi
+
+      - name: Generate OTA manifest and bundle hooks
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.version_code }}
+          OTA_CHANGELOG: "Build #${{ github.run_number }} (${{ steps.ver.outputs.version }})"
+        run: |
+          bash scripts/build_manifest.sh
+          mkdir -p build
+          tar -C hooks -czf build/hooks-bundle.tar.gz .
+
+      - name: Sync assets and build web UI
+        run: |
+          bash scripts/sync_assets.sh
+          cd web
+          bun install --frozen-lockfile || bun install
+          bun run build
+
+      - name: Run tests
+        run: bash scripts/test.sh
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ASSETS=()
+          [[ -f build/FridaHookManager.apk ]] && ASSETS+=(build/FridaHookManager.apk)
+          [[ -f build/fridamgrd.jar ]] && ASSETS+=(build/fridamgrd.jar)
+          [[ -f ota/dist/manifest.json ]] && ASSETS+=(ota/dist/manifest.json)
+          [[ -f ota/dist/manifest.json.sig ]] && ASSETS+=(ota/dist/manifest.json.sig)
+          [[ -f build/hooks-bundle.tar.gz ]] && ASSETS+=(build/hooks-bundle.tar.gz)
+          [[ -f bin/frida-inject-15 ]] && ASSETS+=(bin/frida-inject-15)
+
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            "${ASSETS[@]}" \
+            --title "Frida Hook Manager ${{ steps.ver.outputs.tag }}" \
+            --generate-notes
+
+      - name: Deploy atomically to VDS
+        if: env.HAS_VDS == 'true'
+        env:
+          HAS_VDS: ${{ secrets.VDS_HOST != '' && secrets.VDS_SSH_KEY != '' }}
+          VDS_HOST: ${{ secrets.VDS_HOST }}
+          VDS_USER: ${{ secrets.VDS_USER || 'anomalyy' }}
+          VDS_PORT: ${{ secrets.VDS_PORT || '22' }}
+          REMOTE_DIR: ${{ secrets.VDS_REMOTE_DIR || '~/frida-manager' }}
+        run: |
+          printf '%s\n' "${{ secrets.VDS_SSH_KEY }}" > "${RUNNER_TEMP}/vds_key"
+          chmod 600 "${RUNNER_TEMP}/vds_key"
+          VDS_SSH_KEY="${RUNNER_TEMP}/vds_key" bash deploy/deploy_to_vds.sh
+
+      - name: Clean up temporary signing keys
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/release.keystore" "${RUNNER_TEMP}/ota_ed25519.pem" "${RUNNER_TEMP}/vds_key"
