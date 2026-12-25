@@ -106,6 +106,11 @@ The supervisor detects it within 5 seconds and begins auto-injection.
   ./deploy_hook.sh hooks/unlock_booking.js com.voyah.car
   ```
 
+  > **Note on H53 ECU scheduling behavior ("Trip" / Departure mode + Off-Peak window):**
+  > - Only **Departure / Trip** mode (`USE_CAR_BOOK`, `83886150`) is supported on H53. The "Timed" tab (`1677721929` / `BOOK_CHARGING`) is hidden because that VHAL property does not exist in `CarService`.
+  > - If the estimated charging duration fits entirely inside the **remaining** off-peak window (`OffPeak`), the ECU schedules charging inside that window (finishing by the end of `OffPeak`).
+  > - If the estimated charging duration exceeds the remaining `OffPeak` window, the ECU does **not** split charging into two sessions: it drops the `OffPeak` constraint and schedules one continuous session counting backward from the departure time (`UseCarBookTime`). If the computed start time is already in the past, charging begins immediately.
+
 #### Included One-Shot Tools (Do NOT Deploy to `hooks.d/`)
 
 * **`tools/apple-music-login/`** (`com.apple.android.music`): One-shot tethered login helper for **Apple Music 7.0.3** on VOYAH H53 (fixes WebView 83 `??=` / `crypto.randomUUID()` blank 2FA screen, 2FA `canRoute2sv` transition stall, and missing Widevine DRM `FPDI Full → Basic` fallback during Commerce auth). Run once during initial sign-in; after login, Apple Music plays on 100% stock code without Frida. See [`tools/apple-music-login/README.md`](tools/apple-music-login/README.md):
