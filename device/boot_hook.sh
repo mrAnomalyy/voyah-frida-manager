@@ -102,7 +102,7 @@ if [ ! -f "$DAEMON_DISABLE" ] && [ -f "$DAEMON_JAR" ]; then
 
             START_UP=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
             echo "[$(date "+%Y-%m-%d %H:%M:%S")] Starting fridamgrd..." >> "$DAEMON_LOG"
-            CLASSPATH="$DAEMON_JAR" /system/bin/app_process /data/local/voyahmods --nice-name=fridamgrd dev.anomalyy.fridamgrd.FridaMgrDaemon >> "$DAEMON_LOG" 2>&1
+            ANDROID_NO_USE_FWMARK_CLIENT=1 CLASSPATH="$DAEMON_JAR" /system/bin/app_process /data/local/voyahmods --nice-name=fridamgrd dev.anomalyy.fridamgrd.FridaMgrDaemon >> "$DAEMON_LOG" 2>&1
             RC=$?
             END_UP=$(cut -d. -f1 /proc/uptime 2>/dev/null || echo 0)
             echo "[$(date "+%Y-%m-%d %H:%M:%S")] fridamgrd exited with code $RC" >> "$DAEMON_LOG"

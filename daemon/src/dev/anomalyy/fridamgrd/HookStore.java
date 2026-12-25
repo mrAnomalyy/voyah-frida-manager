@@ -78,7 +78,28 @@ public final class HookStore {
 
     public int getSupervisorPid() {
         int pid = ExecUtil.readPidFile(new File(STATE_DIR, "supervisor.pid"));
-        return (pid > 0 && ExecUtil.isPidAlive(pid)) ? pid : 0;
+        if (pid > 0 && ExecUtil.isPidAlive(pid)) {
+            return pid;
+        }
+        // Fallback for legacy supervisor.sh instances that do not write supervisor.pid
+        ExecUtil.CmdResult r = ExecUtil.run(new String[]{"ps", "-A", "-o", "PID,ARGS"}, 4000L);
+        if (r.exitCode == 0 && r.output != null) {
+            for (String line : r.output.split("\n")) {
+                String t = line.trim();
+                if (!t.contains("/data/local/voyahmods/supervisor.sh")) continue;
+                if (t.contains("grep") || t.contains("sh -c") || t.contains("sh -p -c")) continue;
+                String[] parts = t.split("\\s+", 2);
+                if (parts.length > 0) {
+                    try {
+                        int found = Integer.parseInt(parts[0]);
+                        if (found > 0 && ExecUtil.isPidAlive(found)) {
+                            return found;
+                        }
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        return 0;
     }
 
     public boolean isBootHooksSupported() {

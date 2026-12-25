@@ -30,8 +30,10 @@ public final class CommandRouter {
             resp = route(req);
         } catch (IllegalArgumentException e) {
             resp = err("bad_request", e.getMessage());
-        } catch (Exception e) {
-            resp = err("internal_error", e.getMessage() != null ? e.getMessage() : "unexpected error");
+        } catch (Throwable t) {
+            System.err.println("[fridamgrd] Error handling line: " + t);
+            t.printStackTrace(System.err);
+            resp = err("internal_error", t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
         }
         return JsonUtil.stringify(resp);
     }
