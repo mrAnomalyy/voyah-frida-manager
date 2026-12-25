@@ -22,10 +22,13 @@ import dev.anomalyy.voyahlibui.oem.VoyahOemTokens;
  */
 public final class UiHelper {
 
+    /** Global scale factor for VOYAH H53 1920x720 @ 160dpi automotive display. */
+    public static final float UI_SCALE = 1.35f;
+
     private UiHelper() {}
 
     public static int dp(Context ctx, float dp) {
-        return VoyahOemTokens.dp2px(ctx, dp);
+        return VoyahOemTokens.dp2px(ctx, dp * UI_SCALE);
     }
 
     public static GradientDrawable roundRect(int fillColor, float radiusPx) {
@@ -66,7 +69,7 @@ public final class UiHelper {
     public static TextView label(Context ctx, String text, float sizeSp, int color) {
         TextView tv = new TextView(ctx);
         tv.setText(text != null ? text : "");
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp * UI_SCALE);
         tv.setTextColor(color);
         tv.setTypeface(VoyahOemTokens.regularTypeface());
         return tv;
@@ -92,7 +95,7 @@ public final class UiHelper {
             return badge(ctx, "Ожидание", ctx.getColor(R.color.fm_status_warn), ctx.getColor(R.color.fm_status_warn_bg));
         }
         if ("legacy".equalsIgnoreCase(state)) {
-            return badge(ctx, "Legacy", ctx.getColor(R.color.fm_status_info), ctx.getColor(R.color.fm_status_info_bg));
+            return badge(ctx, "Без описания", ctx.getColor(R.color.fm_status_info), ctx.getColor(R.color.fm_status_info_bg));
         }
         if ("error".equalsIgnoreCase(state)) {
             return badge(ctx, "Ошибка", ctx.getColor(R.color.fm_status_danger), ctx.getColor(R.color.fm_status_danger_bg));
@@ -133,7 +136,7 @@ public final class UiHelper {
         btn.setText(text);
         btn.setAllCaps(false);
         btn.setTypeface(VoyahOemTokens.regularTypeface());
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * UI_SCALE);
         btn.setTextColor(textColor);
         btn.setStateListAnimator(null);
         btn.setBackground(pillButtonBg(ctx, normal, pressed));
