@@ -23,7 +23,7 @@ export function Footer({ route }: FooterProps) {
             </a>
           ) : (
             <a href={routeToHref("/install")} onClick={(e) => go(e, "/install")}>
-              WebUSB-установщик
+              Установка
             </a>
           )}
           <a href={GITHUB_REPO_URL} target="_blank" rel="noreferrer">

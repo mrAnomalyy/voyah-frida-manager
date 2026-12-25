@@ -11,28 +11,28 @@ import { navigateTo, routeToHref } from "../lib/router.ts";
 
 const FEATURES = [
   {
-    title: "Изолированный супервизор и демон",
-    desc: "Собственный fridamgrd (LocalServerSocket voyah_fridamgrd), supervisor.sh и boot-хук 60-voyahmods.sh. Полное разделение с другими модами.",
+    title: "Поставил один раз — и готово",
+    desc: "Установка занимает пару минут прямо из браузера. После этого ноутбук и консоль больше не нужны.",
   },
   {
-    title: "Защита от crash-loop и killswitch",
-    desc: "Счётчик падений на каждый хук, автоматический trip, безопасный reload без роста crashes и отдельные файлы выключения.",
+    title: "Дружит с Potvornik и Passion NG",
+    desc: "Работает отдельно от других модов и не изменяет системный раздел автомобиля.",
   },
   {
-    title: "Конфиги и логи в реальном времени",
-    desc: "Декларативные параметры из .meta.json, валидация типов/диапазонов в демоне и ротируемые логи (256 КБ → 64 КБ).",
+    title: "Защита от сбоев",
+    desc: "Если какой-то модуль начнёт вести себя нестабильно, менеджер сам его отключит.",
   },
   {
-    title: "Дифф-установка и OTA по SHA-256",
-    desc: "Streaming-загрузка с прогрессом и сверкой контрольных сумм: неизменённый frida-inject-15 (~45 МБ) не перезаливается.",
+    title: "Обновления по воздуху",
+    desc: "Приложение, модули и ядро обновляются раздельно и проверяются перед установкой.",
   },
 ];
 
 const COMPAT_ROWS = [
-  { resource: "Android-пакет", ours: "dev.anomalyy.fridahookmanager", other: "com.voyahmods.potvornik / NG" },
-  { resource: "Boot-хук", ours: "60-voyahmods.sh", other: "55-potvornikd.sh / 50-passionngd.sh" },
-  { resource: "Сокет IPC", ours: "voyah_fridamgrd", other: "Не пересекаются" },
-  { resource: "Безопасный режим", ours: "voyahmods.disable (только свой)", other: "voyah_safe_mode (только чтение)" },
+  { resource: "Приложение", ours: "dev.anomalyy.fridahookmanager", other: "Potvornik / Passion NG" },
+  { resource: "Автозапуск", ours: "60-voyahmods.sh", other: "55-potvornikd.sh / 50-passionngd.sh" },
+  { resource: "Локальный сокет", ours: "voyah_fridamgrd (SO_PEERCRED)", other: "Не пересекаются" },
+  { resource: "Выключение", ours: "voyahmods.disable", other: "voyah_safe_mode (только чтение)" },
 ];
 
 export function LandingPage() {
@@ -62,15 +62,14 @@ export function LandingPage() {
           <div className="hero-inner">
             <div className="hero-eyebrow">
               <span className="dot" />
-              <span>VOYAH H53 · AAOS 11 · {versionLabel}</span>
+              <span>VOYAH H53 · {versionLabel}</span>
             </div>
             <h1 className="hero-title">
-              Менеджер <span className="accent">Frida-хуков</span> без конфликтов и ручной консоли
+              Доработки машины — <span className="accent">в одном приложении</span>
             </h1>
             <p className="hero-subtitle">
-              Модульная платформа для установки, настройки и OTA-обновления Frida-хуков на ГУ
-              VOYAH H53. Работает рядом с Potvornik и Passion NG, не трогает{" "}
-              <code>/system</code> и ставится в 1 клик через Chrome/Edge WebUSB.
+              Установите один раз с ноутбука через браузер. Дальше включайте, выключайте и
+              обновляйте нужные функции прямо на экране автомобиля.
             </p>
             <div className="hero-actions">
               <a
@@ -78,7 +77,7 @@ export function LandingPage() {
                 className="btn btn-primary"
                 onClick={goInstall}
               >
-                Установить через WebUSB
+                Установить на машину
               </a>
               <a
                 href={GITHUB_RELEASES_URL}
@@ -86,7 +85,7 @@ export function LandingPage() {
                 target="_blank"
                 rel="noreferrer"
               >
-                GitHub Releases
+                Версии на GitHub
               </a>
               {manifest && (
                 <a
@@ -99,10 +98,9 @@ export function LandingPage() {
             </div>
 
             <div className="hero-meta-strip">
-              <span className="badge badge-green">Core {manifest?.core.version ?? "1.0.0"}</span>
-              <span className="badge">WebUSB / WebADB</span>
-              <span className="badge">SHA-256 + Ed25519 (опц.)</span>
-              <span className="badge">/data/local/voyahmods</span>
+              <span className="badge badge-green">Установка по USB</span>
+              <span className="badge">Обновления по воздуху</span>
+              <span className="badge">Совместимо с Potvornik и NG</span>
             </div>
           </div>
         </div>
@@ -111,7 +109,7 @@ export function LandingPage() {
       <section className="landing-block">
         <div className="container">
           <div className="block-header">
-            <h2 className="block-title">Ключевые преимущества</h2>
+            <h2 className="block-title">Почему это удобно</h2>
           </div>
           <div className="features-grid">
             {FEATURES.map((item) => (
@@ -131,14 +129,14 @@ export function LandingPage() {
         <div className="container">
           <div className="block-header">
             <div>
-              <h2 className="block-title">Каталог хуков</h2>
+              <h2 className="block-title">Доступные функции</h2>
               <p className="block-subtitle">
-                Список загружается напрямую из <code>ota/manifest.json</code>
+                Каждую можно включить, выключить и настроить прямо в приложении.
               </p>
             </div>
             {manifest && (
               <span className="badge badge-green">
-                Канал: {manifest.channel} · {manifest.hooks.length} шт.
+                {manifest.hooks.length} шт. · {manifest.channel}
               </span>
             )}
           </div>
@@ -152,23 +150,20 @@ export function LandingPage() {
                     <span className="badge badge-green">v{hook.version}</span>
                   </div>
                   <p>
-                    {hook.description ?? "Модульный Frida-хук для головного устройства VOYAH H53."}
+                    {hook.description ?? "Модуль расширения для мультимедиа VOYAH H53."}
                   </p>
                   <div className="hook-meta">
-                    <span className="badge">{hook.id}</span>
-                    <span className="badge">{hook.target}</span>
-                    <span className="badge">{formatBytes(hook.size)}</span>
                     {hook.compatibleFirmware && (
-                      <span className="badge">FW {hook.compatibleFirmware}</span>
+                      <span className="badge">Прошивка {hook.compatibleFirmware}</span>
                     )}
+                    <span className="badge">{formatBytes(hook.size)}</span>
                   </div>
                 </article>
               ))}
             </div>
           ) : (
             <div className="card" style={{ padding: 20, color: "var(--text-secondary)" }}>
-              Каталог хуков появится автоматически после генерации{" "}
-              <code>ota/manifest.json</code> скриптом <code>scripts/build_manifest.sh</code>.
+              Список функций загружается…
             </div>
           )}
         </div>
@@ -177,30 +172,54 @@ export function LandingPage() {
       <section id="compat" className="landing-block">
         <div className="container">
           <div className="block-header">
-            <h2 className="block-title">Неконфликтность с Potvornik и NG</h2>
+            <div>
+              <h2 className="block-title">Совместимость</h2>
+              <p className="block-subtitle">
+                Не мешает Potvornik и Passion NG — можно спокойно использовать всё вместе.
+              </p>
+            </div>
           </div>
-          <div className="card compat-card">
-            <table className="compat-table">
-              <thead>
-                <tr>
-                  <th>Ресурс</th>
-                  <th>Frida Hook Manager</th>
-                  <th>Potvornik / Passion NG</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPAT_ROWS.map((row) => (
-                  <tr key={row.resource}>
-                    <td>{row.resource}</td>
-                    <td>
-                      <code>{row.ours}</code>
-                    </td>
-                    <td style={{ color: "var(--text-secondary)" }}>{row.other}</td>
+
+          <details className="card" style={{ padding: "14px 18px" }}>
+            <summary
+              style={{
+                cursor: "pointer",
+                fontWeight: 600,
+                fontSize: "0.95rem",
+                color: "var(--text-primary)",
+                listStyle: "none",
+              }}
+            >
+              Подробности для разработчиков ▾
+            </summary>
+            <div style={{ marginTop: 14, overflowX: "auto" }}>
+              <table className="compat-table">
+                <thead>
+                  <tr>
+                    <th>Ресурс</th>
+                    <th>Frida Hook Manager</th>
+                    <th>Potvornik / Passion NG</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {COMPAT_ROWS.map((row) => (
+                    <tr key={row.resource}>
+                      <td>{row.resource}</td>
+                      <td>
+                        <code>{row.ours}</code>
+                      </td>
+                      <td style={{ color: "var(--text-secondary)" }}>{row.other}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p style={{ marginTop: 12, fontSize: "0.84rem", color: "var(--text-secondary)" }}>
+                Обновления проверяются по <code>SHA-256</code> (с поддержкой подписи{" "}
+                <code>Ed25519</code>). Логи модулей автоматически ограничиваются до 256 КБ.
+                Внутренний мастер входа в Apple Music 7.0.3 встроен прямо в приложение.
+              </p>
+            </div>
+          </details>
         </div>
       </section>
     </>

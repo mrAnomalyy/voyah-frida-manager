@@ -309,10 +309,10 @@ export function WebInstallerWidget({ envCheck }: WebInstallerWidgetProps) {
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <span style={{ fontSize: "0.9rem", fontWeight: 600 }}>
-              Компоненты для установки (v{manifest.core.version})
+              Что установить (v{manifest.core.version})
             </span>
             <span className="badge badge-green">
-              Оценка трафика: ~{formatBytes(estimatedBytes)}
+              Загрузится: ~{formatBytes(estimatedBytes)}
             </span>
           </div>
 
@@ -326,10 +326,10 @@ export function WebInstallerWidget({ envCheck }: WebInstallerWidgetProps) {
               />
               <div className="hook-select-info">
                 <div className="hook-select-title">
-                  FridaHookManager.apk (v{manifest.apk.versionName})
+                  Приложение Frida Hook Manager (v{manifest.apk.versionName})
                 </div>
                 <div className="hook-select-desc">
-                  Android-приложение для управления хуками, конфигами, логами и OTA ({formatBytes(manifest.apk.size)}).
+                  Удобный экран для управления функциями, настройками и обновлениями ({formatBytes(manifest.apk.size)}).
                 </div>
               </div>
             </label>
@@ -343,15 +343,15 @@ export function WebInstallerWidget({ envCheck }: WebInstallerWidgetProps) {
               />
               <div className="hook-select-info">
                 <div className="hook-select-title">
-                  Пропускать неизменённые файлы по SHA-256
+                  Пропускать уже установленные файлы
                   {fridaAlreadyMatched && (
                     <span className="badge badge-green" style={{ marginLeft: 8 }}>
-                      frida-inject-15 совпал
+                      уже актуально
                     </span>
                   )}
                 </div>
                 <div className="hook-select-desc">
-                  Не перезаливает <code>frida-inject-15</code> (~45 МБ), если контрольная сумма на ГУ совпадает с манифестом.
+                  Экономит время: не загружает повторно тяжёлый компонент (~45 МБ), если он не менялся.
                 </div>
               </div>
             </label>
@@ -366,11 +366,10 @@ export function WebInstallerWidget({ envCheck }: WebInstallerWidgetProps) {
                 />
                 <div className="hook-select-info">
                   <div className="hook-select-title">
-                    {hook.name} <code>{hook.id}</code> v{hook.version}
+                    {hook.name} · v{hook.version}
                   </div>
                   <div className="hook-select-desc">
-                    Цель: <code>{hook.target}</code> · {formatBytes(hook.size)}
-                    {hook.description ? ` — ${hook.description}` : ""}
+                    {hook.description ?? "Модуль расширения для VOYAH H53"} ({formatBytes(hook.size)})
                   </div>
                 </div>
               </label>
