@@ -40,6 +40,7 @@ Java.perform(function () {
     var ViewCls = Java.use("android.view.View");
     var TextViewCls = Java.use("android.widget.TextView");
     var ViewGroupCls = Java.use("android.view.ViewGroup");
+    var CompoundButtonCls = Java.use("android.widget.CompoundButton");
 
     // =========================================================================
     // 1. CRASH GUARD: Stock Fragment clearAnimation() NPE
@@ -207,8 +208,10 @@ Java.perform(function () {
     // =========================================================================
     // 4. SCHEDULED CHARGING & TRIP RESERVATION (ElectricFragmentN)
     // =========================================================================
+    var cleaningElectricUI = false;
     var cleanElectricFragmentUI = function (fragment) {
-        if (fragment == null) return;
+        if (fragment == null || cleaningElectricUI) return;
+        cleaningElectricUI = true;
         try {
             var root = fragment.getView();
             if (root == null) return;
@@ -226,37 +229,42 @@ Java.perform(function () {
                 }
             }
 
-            // 2. Unhide RadioGroup (R.id.booking_set_group = 0x7f0a008c)
+            // 2. Hide RadioGroup (R.id.booking_set_group = 0x7f0a008c) — "По расписанию" is unsupported on H53
             var setGroup = root.findViewById(0x7f0a008c);
             if (setGroup != null) {
-                Java.cast(setGroup, ViewCls).setVisibility(0);
+                Java.cast(setGroup, ViewCls).setVisibility(8);
             }
 
-            Java.cast(root, ViewCls).requestLayout();
-            Java.cast(root, ViewCls).invalidate();
-
-            // 3. RadioButton 1: Shorten "Зарезервированная зарядка." -> "По расписанию" (0x7f0a0086)
+            // 3. Force "К выезду" (0x7f0a008e) active and disable/hide "По расписанию" (0x7f0a0086)
             var rbCharge = root.findViewById(0x7f0a0086);
             if (rbCharge != null) {
-                Java.cast(rbCharge, TextViewCls).setText(StringCls.$new("По расписанию"));
+                Java.cast(rbCharge, ViewCls).setVisibility(8);
+                var cbCharge = Java.cast(rbCharge, CompoundButtonCls);
+                if (cbCharge.isChecked()) {
+                    cbCharge.setChecked(false);
+                }
             }
-
-            // 4. RadioButton 2: "Встреча" -> "К выезду" (0x7f0a008e)
             var rbTrip = root.findViewById(0x7f0a008e);
             if (rbTrip != null) {
                 Java.cast(rbTrip, TextViewCls).setText(StringCls.$new("К выезду"));
+                var cbTrip = Java.cast(rbTrip, CompoundButtonCls);
+                if (!cbTrip.isChecked()) {
+                    cbTrip.setChecked(true);
+                }
             }
 
-            // 5. Shorten "Запланированное время зарядки:" -> "Время зарядки:" (0x7f0a008b)
+            // 4. Hide unsupported timed-charge window row (R.id.booking_charge_time_item = 0x7f0a008b)
             var timeItem = root.findViewById(0x7f0a008b);
             if (timeItem != null) {
-                var vgTime = Java.cast(timeItem, ViewGroupCls);
-                if (vgTime.getChildCount() > 0) {
-                    var tvTime = Java.cast(vgTime.getChildAt(0), TextViewCls);
-                    if (tvTime != null) {
-                        tvTime.setText(StringCls.$new("Время зарядки:"));
-                    }
-                }
+                Java.cast(timeItem, ViewCls).setVisibility(8);
+            }
+
+            // 5. Sync trip cards container (R.id.layout_booking_trip = 0x7f0a022d) with master switch (0x7f0a008d)
+            var bookingSwitch = root.findViewById(0x7f0a008d);
+            var layoutTrip = root.findViewById(0x7f0a022d);
+            if (bookingSwitch != null && layoutTrip != null) {
+                var isMasterOn = Java.cast(bookingSwitch, CompoundButtonCls).isChecked();
+                Java.cast(layoutTrip, ViewCls).setVisibility(isMasterOn ? 0 : 8);
             }
 
             // 6. Trip Cards (Home / Work): Clean up Chinese terms
@@ -274,8 +282,13 @@ Java.perform(function () {
                     Java.cast(v, TextViewCls).setText(StringCls.$new(subIds[i][1]));
                 }
             }
+
+            Java.cast(root, ViewCls).requestLayout();
+            Java.cast(root, ViewCls).invalidate();
         } catch (err) {
             console.error("[-] [CHARGING] Error inside cleanElectricFragmentUI: " + err);
+        } finally {
+            cleaningElectricUI = false;
         }
     };
 
