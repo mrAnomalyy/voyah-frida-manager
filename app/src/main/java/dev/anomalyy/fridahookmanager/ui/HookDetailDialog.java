@@ -315,7 +315,7 @@ public final class HookDetailDialog {
                 for (int j = 0; j < levels.length; j++) {
                     boolean active = levels[j].equalsIgnoreCase(selectedLogLevel);
                     chips[j].setBackground(UiHelper.roundRect(
-                            active ? VoyahOemTokens.COLOR_TILE_ACTIVE : VoyahOemTokens.COLOR_TILE_BG,
+                            active ? context.getColor(R.color.voyah_oled_accent_blue) : context.getColor(R.color.voyah_oled_bg_track),
                             UiHelper.dp(context, 22)));
                     chips[j].setTextColor(active ? Color.WHITE : VoyahOemTokens.COLOR_TEXT_SEGMENT);
                 }
@@ -350,7 +350,7 @@ public final class HookDetailDialog {
             toggle.setCheckedSilently(current);
             toggle.setOnCheckedChangeListener((row, isChecked) -> workingParams.put(param.key, isChecked));
             box.setPadding(0, 0, 0, 0);
-            box.setBackground(UiHelper.roundRect(0xFF191D22, UiHelper.dp(context, 16)));
+            box.setBackground(UiHelper.roundRect(context.getColor(R.color.fm_bg_card_solid), UiHelper.dp(context, 16)));
             box.addView(toggle);
             return box;
         }
@@ -417,7 +417,7 @@ public final class HookDetailDialog {
                     for (int j = 0; j < param.options.size(); j++) {
                         boolean active = param.options.get(j).equals(optVal);
                         chips[j].setBackground(UiHelper.roundRect(
-                                active ? VoyahOemTokens.COLOR_TILE_ACTIVE : VoyahOemTokens.COLOR_TILE_BG,
+                                active ? context.getColor(R.color.voyah_oled_accent_blue) : context.getColor(R.color.voyah_oled_bg_track),
                                 UiHelper.dp(context, 22)));
                         chips[j].setTextColor(active ? Color.WHITE : VoyahOemTokens.COLOR_TEXT_SEGMENT);
                     }

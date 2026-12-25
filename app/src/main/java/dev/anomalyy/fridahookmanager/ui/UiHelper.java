@@ -36,16 +36,22 @@ public final class UiHelper {
         return d;
     }
 
+    public static GradientDrawable oledCard(Context ctx, int fillColor, float radiusDp) {
+        GradientDrawable d = roundRect(fillColor, dp(ctx, radiusDp));
+        d.setStroke(Math.max(1, dp(ctx, 1)), ctx.getColor(R.color.voyah_oled_border_hairline));
+        return d;
+    }
+
     public static GradientDrawable oemCard(Context ctx) {
-        return roundRect(VoyahOemTokens.COLOR_TILE_BG, dp(ctx, VoyahOemTokens.RADIUS_TILE_DP));
+        return oledCard(ctx, ctx.getColor(R.color.voyah_oled_bg_surface), VoyahOemTokens.RADIUS_TILE_DP);
     }
 
     public static GradientDrawable solidCard(Context ctx, int color) {
-        return roundRect(color, dp(ctx, VoyahOemTokens.RADIUS_TILE_DP));
+        return oledCard(ctx, color, VoyahOemTokens.RADIUS_TILE_DP);
     }
 
     public static GradientDrawable dialogCard(Context ctx) {
-        return roundRect(VoyahOemTokens.COLOR_DIALOG_BG, dp(ctx, VoyahOemTokens.RADIUS_DIALOG_DP));
+        return oledCard(ctx, ctx.getColor(R.color.voyah_oled_bg_elevated), VoyahOemTokens.RADIUS_DIALOG_DP);
     }
 
     public static StateListDrawable pillButtonBg(Context ctx, int normalColor, int pressedColor) {
@@ -108,8 +114,8 @@ public final class UiHelper {
 
     public static Button secondaryButton(Context ctx, String text, View.OnClickListener onClick) {
         return makePillButton(ctx, text,
-                0x38B9BABF,
-                0x528A8E99,
+                ctx.getColor(R.color.voyah_oled_bg_track),
+                ctx.getColor(R.color.voyah_oled_bg_hover),
                 Color.WHITE,
                 onClick);
     }
@@ -147,7 +153,7 @@ public final class UiHelper {
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         tv.setPadding(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 8));
-        tv.setBackground(roundRect(selected ? VoyahOemTokens.COLOR_TILE_ACTIVE : VoyahOemTokens.COLOR_TILE_BG, dp(ctx, 22)));
+        tv.setBackground(roundRect(selected ? ctx.getColor(R.color.voyah_oled_accent_blue) : ctx.getColor(R.color.voyah_oled_bg_track), dp(ctx, 22)));
         tv.setClickable(true);
         tv.setFocusable(true);
         tv.setOnClickListener(v -> {

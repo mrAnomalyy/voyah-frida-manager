@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Semantic colors aligned with voyah-ui-lib tokens -->
-    <color name="fm_bg_root">@color/voyah_oem_curtain_bg</color>
-    <color name="fm_bg_sidebar">#FF121519</color>
-    <color name="fm_bg_card">@color/voyah_oem_tile_bg</color>
-    <color name="fm_bg_card_solid">#FF23272A</color>
-    <color name="fm_bg_log">#FF0E1114</color>
-    <color name="fm_bg_input">#FF191D22</color>
+    <!-- True OLED Automotive tokens from voyah-ui-lib -->
+    <color name="fm_bg_root">@color/voyah_oled_bg_canvas</color>
+    <color name="fm_bg_sidebar">@color/voyah_oled_bg_surface</color>
+    <color name="fm_bg_card">@color/voyah_oled_bg_surface</color>
+    <color name="fm_bg_card_solid">@color/voyah_oled_bg_elevated</color>
+    <color name="fm_bg_log">@color/voyah_oled_bg_canvas</color>
+    <color name="fm_bg_input">@color/voyah_oled_bg_hover</color>
 
-    <color name="fm_accent">@color/voyah_oem_tile_active</color>
-    <color name="fm_accent_dim">#330088FF</color>
+    <color name="fm_accent">@color/voyah_oled_accent_blue</color>
+    <color name="fm_accent_dim">#290088FF</color>
 
-    <color name="fm_text_primary">@color/voyah_oem_text_primary</color>
-    <color name="fm_text_secondary">@color/voyah_oem_text_secondary</color>
+    <color name="fm_text_primary">@color/voyah_oled_text_primary</color>
+    <color name="fm_text_secondary">@color/voyah_oled_text_secondary</color>
     <color name="fm_text_body">@color/voyah_oem_text_body</color>
-    <color name="fm_text_muted">#FF6E7585</color>
+    <color name="fm_text_muted">@color/voyah_oled_text_muted</color>
 
-    <color name="fm_status_ok">#FF00C853</color>
-    <color name="fm_status_ok_bg">#2E00C853</color>
-    <color name="fm_status_warn">#FFFF9F0A</color>
-    <color name="fm_status_warn_bg">#2EFF9F0A</color>
-    <color name="fm_status_danger">#FFFF453A</color>
-    <color name="fm_status_danger_bg">#2EFF453A</color>
-    <color name="fm_status_info">#FF0088FF</color>
-    <color name="fm_status_info_bg">#2E0088FF</color>
-    <color name="fm_status_neutral">#FF878D9D</color>
-    <color name="fm_status_neutral_bg">#2E878D9D</color>
+    <color name="fm_status_ok">@color/voyah_oled_status_success</color>
+    <color name="fm_status_ok_bg">#2400C853</color>
+    <color name="fm_status_warn">@color/voyah_oled_status_warning</color>
+    <color name="fm_status_warn_bg">#24FF9F0A</color>
+    <color name="fm_status_danger">@color/voyah_oled_status_danger</color>
+    <color name="fm_status_danger_bg">#24FF453A</color>
+    <color name="fm_status_info">@color/voyah_oled_accent_blue</color>
+    <color name="fm_status_info_bg">#240088FF</color>
+    <color name="fm_status_neutral">@color/voyah_oled_text_secondary</color>
+    <color name="fm_status_neutral_bg">#1F8E8E93</color>
 
-    <color name="fm_divider">#1FFFFFFF</color>
+    <color name="fm_divider">@color/voyah_oled_border_hairline</color>
 </resources>

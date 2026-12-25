@@ -730,7 +730,7 @@ public final class MainActivity extends Activity {
         LinearLayout sessionBox = new LinearLayout(this);
         sessionBox.setOrientation(LinearLayout.HORIZONTAL);
         sessionBox.setGravity(Gravity.CENTER_VERTICAL);
-        sessionBox.setBackground(UiHelper.roundRect(0xFF191D22, UiHelper.dp(this, 16)));
+        sessionBox.setBackground(UiHelper.roundRect(getColor(R.color.fm_bg_card_solid), UiHelper.dp(this, 16)));
         sessionBox.setPadding(UiHelper.dp(this, 20), UiHelper.dp(this, 16), UiHelper.dp(this, 20), UiHelper.dp(this, 16));
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

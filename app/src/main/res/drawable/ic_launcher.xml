@@ -1,19 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- True OLED black rounded-square base -->
     <path
-        android:fillColor="#FF191D22"
+        android:fillColor="#FF000000"
         android:pathData="M24,0 L84,0 Q108,0 108,24 L108,84 Q108,108 84,108 L24,108 Q0,108 0,84 L0,24 Q0,0 24,0 Z" />
+
+    <!-- Subtle inner ring stroke for depth on dark launchers -->
+    <path
+        android:pathData="M26,4 L82,4 Q104,4 104,26 L104,82 Q104,104 82,104 L26,104 Q4,104 4,82 L4,26 Q4,4 26,4 Z"
+        android:strokeWidth="1.5"
+        android:strokeColor="#22FFFFFF"
+        android:fillColor="#00000000" />
+
+    <!-- Soft ambient glow -->
+    <path android:pathData="M54,18 A36,36 0 1,1 53.9,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="54"
+                android:gradientRadius="36">
+                <item android:offset="0" android:color="#3800E676" />
+                <item android:offset="1" android:color="#0000E676" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Stylized geometric Hook + Module node (emerald gradient) -->
+    <path
+        android:strokeWidth="7.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M62,30 L62,56 C62,67 54,75 43,75 C32,75 24,67 24,56 L24,52">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="24"
+                android:startY="30"
+                android:endX="66"
+                android:endY="75">
+                <item android:offset="0" android:color="#FF00E676" />
+                <item android:offset="1" android:color="#FF0088FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Hook barb accent -->
+    <path
+        android:strokeWidth="7.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF00E676"
+        android:pathData="M24,52 L33,44" />
+
+    <!-- Top-right active node ring -->
+    <path
+        android:fillColor="#FF000000"
+        android:strokeWidth="6"
+        android:strokeColor="#FF00E676"
+        android:pathData="M62,21 A9,9 0 1,1 61.99,21 Z" />
+
+    <!-- Right-side mini toggle pill -->
+    <path
+        android:fillColor="#2600E676"
+        android:pathData="M74,47 L85,47 Q91,47 91,53 L91,53 Q91,59 85,59 L74,59 Q68,59 68,53 L68,53 Q68,47 74,47 Z" />
+    <path
+        android:fillColor="#FF00E676"
+        android:pathData="M85,49 A4,4 0 1,1 84.99,49 Z" />
+
+    <!-- Bottom-right secondary node dot -->
     <path
         android:fillColor="#FF0088FF"
-        android:pathData="M54,18 L82,30 L82,53 C82,70 69,84 54,90 C39,84 26,70 26,53 L26,30 Z" />
-    <path
-        android:fillColor="#FF191D22"
-        android:pathData="M54,28 L72,36 L72,53 C72,65 64,74 54,79 C44,74 36,65 36,53 L36,36 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M45,45 L51,45 L51,52 L57,52 L57,45 L63,45 L63,65 L57,65 L57,58 L51,58 L51,65 L45,65 Z" />
+        android:pathData="M78,69 A4.5,4.5 0 1,1 77.99,69 Z" />
 </vector>
